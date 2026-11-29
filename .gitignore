@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+*.ipa
+*.p12
+*.pfx
+*.mobileprovision
+*.pem
+*.key
+.env
+.env.*

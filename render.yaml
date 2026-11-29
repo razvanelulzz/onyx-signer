@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: onyx-signer
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: python server.py
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.13.1
+      - key: ONYX_ENABLE_INSTALL
+        value: "1"
+      - key: ONYX_PUBLISH_TOKEN
+        generateValue: true
+      - key: ONYX_INSTALL_TTL
+        value: "86400"
