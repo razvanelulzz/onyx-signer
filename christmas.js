@@ -2,6 +2,7 @@
 'use strict';
 const toggle=document.getElementById('themeToggle');
 const panel=document.getElementById('holidayPanel');
+const largeSwitch=document.getElementById('christmasSwitch');
 const snow=document.getElementById('snow');
 const ctx=snow.getContext('2d');
 const lights=document.getElementById('christmasLights');
@@ -21,8 +22,9 @@ function stopSnow(){if(frame)cancelAnimationFrame(frame);frame=0;previous=0;ctx?
 function tick(time){frame=0;if(!selected||reduce.matches||document.hidden||!ctx){stopSnow();return;}const dt=previous?Math.min((time-previous)/1000,.06):0;previous=time;ctx.clearRect(0,0,innerWidth,innerHeight);for(const f of flakes){f.y+=f.s*dt;f.x+=Math.sin(time*.0007+f.phase)*f.drift*dt;if(f.y>innerHeight+5){f.y=-5;f.x=Math.random()*innerWidth;}if(f.x<-10)f.x=innerWidth+5;if(f.x>innerWidth+10)f.x=-5;ctx.fillStyle=`rgba(255,255,255,${f.alpha})`;ctx.beginPath();ctx.arc(f.x,f.y,f.r,0,Math.PI*2);ctx.fill();}frame=requestAnimationFrame(tick);}
 function startSnow(){if(!selected||reduce.matches||document.hidden||!ctx)return;if(!frame){previous=0;frame=requestAnimationFrame(tick);}}
 function stopMusic(){audio.pause();audio.hidden=true;audio.removeAttribute('src');audio.load();if(audioUrl){URL.revokeObjectURL(audioUrl);audioUrl=null;}videoBox.replaceChildren();body.hidden=true;songButton.textContent='▶  Play A Holly Jolly Christmas';}
-function apply(){document.body.classList.toggle('christmas',selected);panel.hidden=!selected;toggle.setAttribute('aria-pressed',String(selected));toggle.title=selected?'Switch back to the original theme':'Switch to Christmas theme';toggle.querySelector('.theme-label').textContent=selected?'Original theme':'Christmas mode';if(selected){dimensions();seed();startSnow();}else{stopSnow();stopMusic();}try{localStorage.setItem('onyx-christmas-v1',selected?'on':'off');}catch{}}
-toggle.addEventListener('click',()=>{selected=!selected;apply();});
+function apply(){document.body.classList.toggle('christmas',selected);panel.hidden=!selected;toggle.setAttribute('aria-pressed',String(selected));toggle.title=selected?'Switch back to the original theme':'Switch to Christmas theme';toggle.querySelector('.theme-label').textContent=selected?'Switch to original':'Switch to Christmas';largeSwitch.setAttribute('aria-pressed',String(selected));document.getElementById('christmasSwitchLabel').textContent=selected?'Switch to original':'Switch to Christmas';document.getElementById('themeCardTitle').textContent=selected?'Christmas mode is on':'A little holiday magic';document.getElementById('themeCardHint').textContent=selected?'Snow, lights and music are ready.':'Snow, lights, music & a whole new look.';if(selected){dimensions();seed();startSnow();}else{stopSnow();stopMusic();}try{localStorage.setItem('onyx-christmas-v1',selected?'on':'off');}catch{}}
+function switchTheme(){selected=!selected;apply();}
+toggle.addEventListener('click',switchTheme);largeSwitch.addEventListener('click',switchTheme);
 window.addEventListener('resize',()=>{if(selected){dimensions();seed();}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopSnow();else startSnow();});
 reduce.addEventListener?.('change',()=>{if(reduce.matches)stopSnow();else startSnow();});
