@@ -6,6 +6,7 @@ behind authenticated, rate-limited HTTPS infrastructure before public use.
 """
 import json
 import hmac
+import html
 import os
 import plistlib
 import re
@@ -17,7 +18,7 @@ import time
 import zipfile
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import urlsplit, quote
 
 ROOT = Path(__file__).resolve().parent
 STORE = Path(os.environ.get('ONYX_INSTALL_DIR', str(Path(tempfile.gettempdir()) / 'onyx-installs'))).resolve()
@@ -101,6 +102,27 @@ class Handler(SimpleHTTPRequestHandler):
         path = urlsplit(self.path).path
         if path == '/api/install/status':
             return self.json(200, {'enabled': ENABLED, 'maxBytes': MAX_BYTES, 'ttlSeconds': TTL, 'requiresToken': bool(PUBLISH_TOKEN)})
+        landing = re.fullmatch(r'/install/([a-f0-9]{48})/?', path)
+        if landing:
+            folder = STORE / landing.group(1)
+            try:
+                if time.time() - folder.stat().st_mtime > TTL:
+                    shutil.rmtree(folder, ignore_errors=True)
+                    raise FileNotFoundError()
+                with (folder / 'manifest.plist').open('rb') as f:
+                    item = plistlib.load(f)['items'][0]
+                ipa_url = item['assets'][0]['url']
+                title = str(item['metadata'].get('title', 'iOS app'))
+                base = ipa_url.rsplit('/', 1)[0]
+                install_url = 'itms-services://?action=download-manifest&url=' + quote(base + '/manifest.plist', safe='')
+                page = ('<!doctype html><html lang="en"><meta name="viewport" content="width=device-width,initial-scale=1">'
+                        '<meta name="referrer" content="no-referrer"><title>Install app</title>'
+                        '<style>body{background:#090909;color:#eee;font:16px system-ui;margin:0;display:grid;place-items:center;min-height:100vh}main{max-width:420px;padding:32px}p{color:#aaa;line-height:1.6}a{display:inline-block;padding:16px 24px;background:#eee;color:#111;border-radius:9px;font-weight:700;text-decoration:none}small{color:#888;line-height:1.5;display:block;margin-top:24px}</style>'
+                        '<main><p>ONYX SIGNER · iOS INSTALL</p><h1>' + html.escape(title) + '</h1><p>Open this page in Safari on your iPhone or iPad, then tap below.</p><a href="' + html.escape(install_url, quote=True) + '">Install on iOS ↗</a><small>Links are temporary and may disappear early on free hosting. Installation requires valid Apple signing and provisioning.</small></main></html>').encode()
+                self.send_response(200); self.send_header('Content-Type', 'text/html; charset=utf-8'); self.send_header('Content-Length', str(len(page))); self.send_header('Referrer-Policy', 'no-referrer'); self.end_headers(); self.wfile.write(page)
+            except (OSError, KeyError, IndexError, plistlib.InvalidFileException):
+                self.send_error(404, 'Install link expired or not found')
+            return
         match = re.fullmatch(r'/install/([a-f0-9]{48})/(app\.ipa|manifest\.plist)', path)
         if match:
             token, name = match.groups()
@@ -181,7 +203,7 @@ class Handler(SimpleHTTPRequestHandler):
             except (ValueError, OSError, zipfile.BadZipFile, plistlib.InvalidFileException) as e:
                 shutil.rmtree(target, ignore_errors=True)
                 return self.json(400, {'error': f'Could not prepare install link: {e}'})
-        return self.json(201, {'manifestUrl': f'{origin}/install/{token}/manifest.plist', 'expiresIn': TTL, 'bundleId': bundle})
+        return self.json(201, {'manifestUrl': f'{origin}/install/{token}/manifest.plist', 'landingUrl': f'{origin}/install/{token}/', 'expiresIn': TTL, 'bundleId': bundle})
 
 def cleaner():
     while True:
