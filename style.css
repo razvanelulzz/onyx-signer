@@ -35,3 +35,10 @@ body.christmas .credit-list>div>span{color:#afcbb2}
 body.christmas .credit-list a{color:#b7edbc;font-weight:700}
 body.christmas .credit-list a:hover{color:#e0ffe2;text-decoration:underline}
 body.christmas .credit-list a:focus-visible{outline:2px solid #b7edbc;outline-offset:5px;border-radius:2px}
+/* Android: avoid costly full-screen noise and animated filter/shadow effects. */
+body.android-lite .grain{display:none}
+body.android-lite.christmas .christmas-bulb{animation:android-light 3.5s ease-in-out infinite alternate;box-shadow:none}
+body.android-lite.christmas .card,body.android-lite.christmas .holiday-panel{box-shadow:none}
+body.android-lite.christmas :is(.card,.credit-list)::before,body.android-lite.christmas :is(.primary-button,.holiday-action,.holiday-upload,.theme-switch-button,.small-button)::before{filter:none}
+@keyframes android-light{0%{background-color:#ffe08d;opacity:.65}50%{background-color:#9ceac5;opacity:1}100%{background-color:#a2c8ff;opacity:.85}}
+@media(prefers-reduced-motion:reduce){body.android-lite.christmas .christmas-bulb{animation:none}}
